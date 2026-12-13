@@ -57,6 +57,7 @@ private enum class ZenState(val label: String) {
 class MainActivity : ComponentActivity() {
     private lateinit var store: Store
     private lateinit var voice: Voice
+    private lateinit var phone: Phone
 
     private var messages by mutableStateOf(listOf<Message>())
     private var listening by mutableStateOf(false)
@@ -71,6 +72,7 @@ class MainActivity : ComponentActivity() {
         )
         super.onCreate(savedInstanceState)
         store = Store(this)
+        phone = Phone(this)
         messages = store.load()
         voice = Voice(
             context = this,
@@ -102,6 +104,15 @@ class MainActivity : ComponentActivity() {
     private fun send(text: String) {
         val clean = text.trim()
         if (clean.isEmpty() || thinking) return
+        Command.parse(clean)?.let { command ->
+            voice.stopSpeaking()
+            notice = ""
+            val reply = phone.run(command)
+            messages = messages + Message(true, clean) + Message(false, reply)
+            store.save(messages)
+            if (store.speak) voice.speak(reply)
+            return
+        }
         if (store.serverUrl.isEmpty() || store.accessToken.isEmpty()) {
             notice = "Configure o endereço do servidor e o código de acesso em Ajustes."
             return
@@ -189,7 +200,11 @@ class MainActivity : ComponentActivity() {
                 Spacer(Modifier.width(8.dp))
                 Button(enabled = !thinking, onClick = {
                     when {
-                        draft.isNotBlank() -> { send(draft); if (thinking) draft = "" }
+                        draft.isNotBlank() -> {
+                            val before = messages.size
+                            send(draft)
+                            if (messages.size != before) draft = ""
+                        }
                         speaking -> voice.stopSpeaking()
                         checkSelfPermission(Manifest.permission.RECORD_AUDIO) ==
                             PackageManager.PERMISSION_GRANTED -> { notice = ""; voice.listen() }
