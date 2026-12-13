@@ -27,6 +27,10 @@ class Store(context: Context) {
         get() = prefs.getBoolean("speak", true)
         set(value) = prefs.edit().putBoolean("speak", value).apply()
 
+    var handsFree: Boolean
+        get() = prefs.getBoolean("handsFree", false)
+        set(value) = prefs.edit().putBoolean("handsFree", value).apply()
+
     fun load(): List<Message> = runCatching {
         val array = JSONArray(prefs.getString("history", "[]"))
         List(array.length()) {

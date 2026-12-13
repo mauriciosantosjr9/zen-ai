@@ -20,8 +20,8 @@ test("responde com o codigo certo", async () => {
 
 test("recusa codigo errado ou servidor sem codigo", async () => {
   assert.equal((await handleChat(post(hello, "Bearer errado"), token, echo)).status, 401);
-  assert.equal((await handleChat(post(hello), undefined, echo)).status, 401);
-  assert.equal((await handleChat(post(hello, "Bearer curto"), "curto", echo)).status, 401);
+  assert.equal((await handleChat(post(hello), undefined, echo)).status, 503);
+  assert.equal((await handleChat(post(hello, "Bearer curto"), "curto", echo)).status, 503);
 });
 
 test("valida o historico", () => {

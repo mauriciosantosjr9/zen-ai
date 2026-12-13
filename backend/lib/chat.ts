@@ -35,6 +35,9 @@ export async function handleChat(
   provider: Provider,
 ): Promise<Response> {
   const fail = (status: number, error: string) => Response.json({ error }, { status });
+  if (!token || token.length < 16) {
+    return fail(503, "O servidor está sem o código de acesso (ZEN_ACCESS_TOKEN, 16 caracteres ou mais).");
+  }
   if (!authorized(request.headers.get("authorization"), token)) {
     return fail(401, "Código de acesso inválido.");
   }
@@ -46,6 +49,8 @@ export async function handleChat(
     // Registra so o tipo e o status, nunca o conteudo da conversa.
     const { name, status } = error as { name?: string; status?: number };
     console.error("provider error", name, status);
+    if (status === 401 || status === 403) return fail(502, "A chave da IA está ausente ou inválida no servidor.");
+    if (status === 400) return fail(502, "A IA recusou o pedido. Confira o saldo e o modelo na conta.");
     if (status === 429) return fail(429, "Muitos pedidos. Aguarde um instante.");
     return fail(502, "A inteligência artificial não respondeu. Tente novamente.");
   }

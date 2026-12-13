@@ -2,7 +2,9 @@
 
 Assistente virtual da ZENTRIX. Projeto independente do ZENTRIX ONE, do Launcher e do Shimeji.
 
-## O que a versão 0.2.0 faz
+## O que a versão 0.3.0 faz
+
+- Testar conexão em Ajustes, conversa contínua (opcional) e exemplos na tela inicial.
 
 - Comandos no aparelho, sem IA: abrir apps e sites, câmera, configurações, lanterna, bateria,
   horas, alarme, temporizador, volume, rota, pesquisa e discador (a ligação é confirmada por você).
@@ -14,7 +16,7 @@ Assistente virtual da ZENTRIX. Projeto independente do ZENTRIX ONE, do Launcher 
 
 ## O que ainda não faz
 
-Ativação por "ZEN", conversa contínua, agenda, notificações, rotinas, WhatsApp, memória no Supabase,
+Ativação por "ZEN", agenda, notificações, rotinas, WhatsApp, memória no Supabase,
 assistente empresarial, rotinas, biometria, personagem 3D e outros provedores de IA.
 
 ## Limitações conhecidas

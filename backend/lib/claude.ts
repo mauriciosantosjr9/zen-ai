@@ -10,6 +10,7 @@ sugira uma frase curta, como "abra o WhatsApp".
 Nunca invente informações sobre a ZENTRIX, clientes, preços ou compromissos.`;
 
 export const claude: Provider = async (turns) => {
+  if (!process.env.ANTHROPIC_API_KEY) throw Object.assign(new Error("no key"), { status: 401 });
   const client = new Anthropic({ timeout: 45_000, maxRetries: 1 });
   const response = await client.beta.messages.create({
     model: process.env.ZEN_MODEL || "claude-opus-5-5",

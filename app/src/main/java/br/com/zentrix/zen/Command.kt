@@ -7,6 +7,8 @@ sealed interface Command {
     data class Torch(val on: Boolean) : Command
     data object Battery : Command
     data object Time : Command
+    data object Date : Command
+    data object Help : Command
     data class Alarm(val hour: Int, val minute: Int) : Command
     data class Timer(val seconds: Int) : Command
     data class Volume(val up: Boolean) : Command
@@ -21,6 +23,11 @@ sealed interface Command {
     companion object {
         private val prefix = Regex("^((ei|ok|ola|oi)\\s+)?(zen\\b[\\s,.!:]*)?(por favor[\\s,]+)?")
         private val suffix = Regex("([\\s,]+(por favor|zen))?[\\s.!?]*$")
+
+        private val aliases = mapOf(
+            "zap" to "whatsapp", "whats" to "whatsapp", "zapzap" to "whatsapp",
+            "insta" to "instagram", "face" to "facebook",
+        )
 
         /** Minusculas e sem acentos, para comparar o que foi dito ou digitado. */
         fun normalize(text: String): String =
@@ -40,6 +47,8 @@ sealed interface Command {
             if (Regex("^((quanto|quanta|qual)( e| esta)?( a| o| de| tem de| tenho de)?|como esta a|nivel da|ver a) ?(nivel da |carga da )?bateria( do celular)?$").matches(t)) return Battery
             if (Regex("^(que horas sao|que hora e|que horas e)( agora)?$").matches(t)) return Time
 
+            if (Regex("^(que dia e hoje|que dia e|qual a data( de hoje)?|data de hoje)$").matches(t)) return Date
+            if (Regex("^(ajuda|o que voce (faz|sabe fazer|pode fazer)|quais (sao )?(os )?comandos|comandos)$").matches(t)) return Help
             Regex("^(?:(?:crie|criar|coloque|colocar|defina|definir|programe|ative) (?:um |o )?(?:alarme|despertador)|me acorde|me desperte|desperte me) (?:para |pra )?(?:as |a )?(\\d{1,2})(?:(?::|h| horas? e | e | horas? ?)(\\d{1,2}|meia)?)?(?: horas?)?$")
                 .find(t)?.let {
                     val hour = it.groupValues[1].toInt()
@@ -67,7 +76,7 @@ sealed interface Command {
                 target == "camera" -> Camera
                 target == "configuracoes" || target == "ajustes do celular" -> Settings
                 Regex("^[a-z0-9-]+(\\.[a-z0-9-]+)+(/\\S*)?$").matches(target) -> Site(target)
-                target.split(" ").size <= 3 -> OpenApp(target)
+                target.split(" ").size <= 3 -> OpenApp(aliases[target] ?: target)
                 else -> null
             }
         }

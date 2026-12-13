@@ -10,8 +10,10 @@ import android.os.BatteryManager
 import android.provider.AlarmClock
 import android.provider.MediaStore
 import android.provider.Settings
+import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /** Executa um comando e devolve uma frase dizendo o que realmente aconteceu. */
 class Phone(private val context: Context) {
@@ -30,6 +32,11 @@ class Phone(private val context: Context) {
             "A bateria está em $level por cento."
         }
         Command.Time -> "Agora são ${LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm"))}."
+        Command.Date -> "Hoje é " + LocalDate.now().format(
+            DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM 'de' yyyy", Locale("pt", "BR"))
+        ) + "."
+        Command.Help -> "Posso abrir aplicativos e sites, ligar a lanterna, dizer bateria, hora e data, " +
+            "criar alarme e temporizador, ajustar o volume, traçar rota, pesquisar e preparar ligações."
         is Command.Alarm -> {
             open(
                 Intent(AlarmClock.ACTION_SET_ALARM)

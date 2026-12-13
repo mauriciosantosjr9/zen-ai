@@ -17,6 +17,7 @@ class Voice(
     private val onListening: (Boolean) -> Unit,
     private val onSpeaking: (Boolean) -> Unit,
     private val onFail: (String) -> Unit,
+    private val onFinished: () -> Unit,
 ) {
     private val brazil = Locale("pt", "BR")
     private var recognizer: SpeechRecognizer? = null
@@ -32,7 +33,10 @@ class Voice(
         }
         tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(id: String?) = post { onSpeaking(true) }
-            override fun onDone(id: String?) = post { onSpeaking(false) }
+            override fun onDone(id: String?) = post {
+                onSpeaking(false)
+                onFinished()
+            }
             @Deprecated("Deprecated in Java")
             override fun onError(id: String?) = post { onSpeaking(false) }
             override fun onStop(id: String?, interrupted: Boolean) = post { onSpeaking(false) }

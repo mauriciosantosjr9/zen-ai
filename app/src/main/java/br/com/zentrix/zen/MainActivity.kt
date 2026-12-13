@@ -18,6 +18,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -64,6 +66,8 @@ class MainActivity : ComponentActivity() {
     private var thinking by mutableStateOf(false)
     private var speaking by mutableStateOf(false)
     private var notice by mutableStateOf("")
+    private var spokenTurn = false
+    private var visible = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(
@@ -76,10 +80,14 @@ class MainActivity : ComponentActivity() {
         messages = store.load()
         voice = Voice(
             context = this,
-            onHeard = ::send,
+            onHeard = { spokenTurn = true; send(it) },
             onListening = { listening = it },
             onSpeaking = { speaking = it },
             onFail = { notice = it },
+            onFinished = {
+                // Conversa continua: volta a ouvir so se a pergunta veio por voz e o app esta na tela.
+                if (store.handsFree && spokenTurn && visible) voice.listen()
+            },
         )
         setContent {
             MaterialTheme(
@@ -91,7 +99,14 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        visible = true
+    }
+
     override fun onStop() {
+        visible = false
+        spokenTurn = false
         voice.pause()
         super.onStop()
     }
@@ -186,6 +201,13 @@ class MainActivity : ComponentActivity() {
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                if (messages.isEmpty()) item {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("Toque para experimentar", color = Silver, fontSize = 13.sp)
+                        listOf("O que você pode fazer?", "Que dia é hoje?", "Qual é a bateria?", "Abra o WhatsApp")
+                            .forEach { example -> OutlinedButton(onClick = { send(example) }) { Text(example) } }
+                    }
+                }
                 items(messages) { Bubble(it) }
             }
             if (notice.isNotEmpty()) Text(notice, color = Cyan, fontSize = 13.sp)
@@ -202,6 +224,7 @@ class MainActivity : ComponentActivity() {
                     when {
                         draft.isNotBlank() -> {
                             val before = messages.size
+                            spokenTurn = false
                             send(draft)
                             if (messages.size != before) draft = ""
                         }
@@ -279,16 +302,28 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Aceita o endereco colado sem https://. */
+    private fun address(typed: String): String {
+        val clean = typed.trim().trimEnd('/')
+        return if (clean.isEmpty() || clean.startsWith("http")) clean else "https://$clean"
+    }
+
     @Composable
     private fun Settings(close: () -> Unit) {
         var url by remember { mutableStateOf(store.serverUrl) }
         var token by remember { mutableStateOf(store.accessToken) }
         var speak by remember { mutableStateOf(store.speak) }
+        var handsFree by remember { mutableStateOf(store.handsFree) }
+        var test by remember { mutableStateOf("") }
+        val scope = rememberCoroutineScope()
         AlertDialog(
             onDismissRequest = close,
             title = { Text("Ajustes") },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     OutlinedTextField(url, { url = it }, label = { Text("Endereço do servidor") }, singleLine = true)
                     OutlinedTextField(
                         token, { token = it }, label = { Text("Código de acesso") },
@@ -298,6 +333,24 @@ class MainActivity : ComponentActivity() {
                         Text("Responder em voz alta", Modifier.weight(1f))
                         Switch(speak, { speak = it })
                     }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Conversa contínua", Modifier.weight(1f))
+                        Switch(handsFree, { handsFree = it })
+                    }
+                    TextButton(onClick = {
+                        test = "Testando…"
+                        scope.launch {
+                            test = try {
+                                Api.chat(address(url), token.trim(), listOf(Message(true, "Responda só: ok")))
+                                "Conexão com a IA funcionando."
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                e.message ?: "Falha de conexão."
+                            }
+                        }
+                    }) { Text("Testar conexão") }
+                    if (test.isNotEmpty()) Text(test, fontSize = 13.sp)
                     TextButton(onClick = {
                         messages = emptyList()
                         store.save(messages)
@@ -307,7 +360,8 @@ class MainActivity : ComponentActivity() {
             },
             confirmButton = {
                 TextButton(onClick = {
-                    store.serverUrl = url
+                    store.serverUrl = address(url)
+                    store.handsFree = handsFree
                     store.accessToken = token
                     store.speak = speak
                     if (!speak) voice.stopSpeaking()

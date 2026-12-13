@@ -24,6 +24,9 @@ class CommandTest {
         check(Command.Search("marketing digital"), "pesquise sobre marketing digital")
         check(Command.Dial("11999990000"), "ligue para 11 99999-0000")
         check(Command.Camera, "abrir a câmera")
+        check(Command.OpenApp("whatsapp"), "abre o zap")
+        check(Command.Date, "que dia é hoje?")
+        check(Command.Help, "Zen, o que você pode fazer?")
         check(Command.Site("zentrix.com.br"), "abra o site zentrix.com.br")
     }
 
